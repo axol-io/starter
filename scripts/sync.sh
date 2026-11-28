@@ -20,11 +20,18 @@ die() {
   exit 1
 }
 
-# HTTPS only, including redirects: on port 80 a blocking ISP answers 200 with
-# its own page, which must never be mistaken for the source.
+# HTTPS only, and the source's redirects are not followed: on port 80 a blocking
+# ISP answers 200 with its own page, which must never be mistaken for the source.
 fetch() {
   curl -fsS --proto =https --proto-redir =https --tlsv1.2 \
     --connect-timeout 10 --max-time 120 --retry 2 -o "$2" "$1"
+}
+
+# The published copy, following its redirects (HTTPS only): once the custom
+# domain is set, the github.io address answers 301 to it.
+fetch_live() {
+  curl -fsSL --proto =https --proto-redir =https --tlsv1.2 --max-redirs 3 \
+    --connect-timeout 10 --max-time 60 -o "$2" "$1"
 }
 
 output() {
@@ -65,9 +72,10 @@ fi
 
 # Publish only on change: the published prompt and checksums already match.
 if [ -n "$live" ]; then
+  printf 'sync: comparing with the published copy at %s\n' "$live"
   published=$(mktemp -d)
-  if fetch "$live/agent-setup.txt" "$published/agent-setup.txt" 2>/dev/null &&
-    fetch "$live/SHA256SUMS" "$published/SHA256SUMS" 2>/dev/null &&
+  if fetch_live "$live/agent-setup.txt" "$published/agent-setup.txt" 2>/dev/null &&
+    fetch_live "$live/SHA256SUMS" "$published/SHA256SUMS" 2>/dev/null &&
     cmp -s "$fetched/agent-setup.txt" "$published/agent-setup.txt" &&
     cmp -s "$fetched/SHA256SUMS" "$published/SHA256SUMS"; then
     output false "unchanged at $actual; nothing to publish"
