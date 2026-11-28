@@ -23,7 +23,11 @@ It serves four things:
 3. When they agree and differ from what is published, it deploys all three together, plus the page, to GitHub Pages.
 4. If the set disagrees or axol.io cannot be reached, the run fails and the last good copy stays live.
 
-Publishing never makes a commit. GitHub turns off a public repository's schedules after 60 days without activity, so when the newest commit is 50 days old the `keepalive` job pushes one empty commit.
+Publishing never makes a commit. GitHub turns off a public repository's schedules after 60 days without "repository activity", and its documentation does not say what counts as activity. So once a week `.github/workflows/keepalive.yml` checks the newest commit.
+
+- When that commit is 50 days old, the workflow adds one empty commit through the Git data API with the workflow's own token.
+- GitHub signs a commit made that way, and the branch moves only after GitHub reports the new commit as verified.
+- That a commit counts as activity is an assumption, the plainest reading of the word, not something the documentation states.
 
 ## Force a sync
 
@@ -31,7 +35,7 @@ Publishing never makes a commit. GitHub turns off a public repository's schedule
 gh workflow run sync.yml --repo axol-io/starter
 ```
 
-Or use **Actions > Sync from axol.io > Run workflow**. If GitHub has turned the schedule off, turn it back on with `gh workflow enable sync.yml --repo axol-io/starter`, then run it.
+Or use **Actions > Sync from axol.io > Run workflow**. If GitHub has turned the schedule off, turn it back on with `gh workflow enable sync.yml --repo axol-io/starter` (and `keepalive.yml`), then run it.
 
 ## Local check
 

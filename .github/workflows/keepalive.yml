@@ -1,0 +1,57 @@
+name: Keep the schedule active
+
+# GitHub disables a public repository's scheduled workflows after 60 days with
+# no repository activity, and the sync publishes by Pages deployment, not by
+# commits. Once a week, when the newest commit is 50 days old, this adds one
+# empty commit. It is made through the Git data API with the workflow's token
+# and no custom author or committer, so GitHub signs it, and the branch moves
+# only after GitHub reports the new commit as verified. No checkout, so no
+# credentials on disk. Force a check: gh workflow run keepalive.yml -f days=0
+on:
+  schedule:
+    - cron: "41 5 * * 1"
+  workflow_dispatch:
+    inputs:
+      days:
+        description: Add the commit when the newest one is at least this many days old
+        default: "50"
+
+permissions: {}
+
+concurrency:
+  group: keepalive
+  cancel-in-progress: false
+
+jobs:
+  keepalive:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      DAYS: ${{ inputs.days || '50' }}
+    steps:
+      - name: Add a signed empty commit if the branch has been quiet
+        run: |
+          set -eu
+          case "$DAYS" in '' | *[!0-9]*) echo "keepalive: days must be a whole number, got '$DAYS'"; exit 1 ;; esac
+          repo=$GITHUB_REPOSITORY
+          branch=$(gh api "repos/$repo" --jq .default_branch)
+          gh api "repos/$repo/commits/$branch" \
+            --jq '[.sha, .commit.tree.sha, (.commit.committer.date | fromdateiso8601)] | @tsv' >head.tsv
+          read -r head tree committed <head.tsv
+          age=$(( ($(date +%s) - committed) / 86400 ))
+          if [ "$age" -lt "$DAYS" ]; then
+            echo "keepalive: newest commit on $branch is $age days old; nothing to do"
+            exit 0
+          fi
+          commit=$(gh api "repos/$repo/git/commits" -f message="Keep the sync schedule active" \
+            -f tree="$tree" -f "parents[]=$head" --jq .sha)
+          verified=$(gh api "repos/$repo/git/commits/$commit" --jq '.verification.verified')
+          if [ "$verified" != true ]; then
+            echo "keepalive: GitHub did not verify $commit; the branch was not moved"
+            exit 1
+          fi
+          gh api -X PATCH "repos/$repo/git/refs/heads/$branch" -f sha="$commit" -F force=false >/dev/null
+          echo "keepalive: newest commit was $age days old; added signed commit $commit to $branch"
