@@ -29,7 +29,6 @@ jobs:
       - id: sync
         env:
           SOURCE: https://axol.io/start
-          LIVE: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
         run: sh scripts/sync.sh _site
       - if: steps.sync.outputs.changed == 'true'
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0

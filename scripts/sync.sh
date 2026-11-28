@@ -6,12 +6,16 @@
 #
 # Usage: sh scripts/sync.sh OUT_DIR
 #   SOURCE  where to copy from (default https://axol.io/start); HTTPS only
-#   LIVE    the published copy, to skip an unchanged set (optional)
+#   LIVE    the published copy, to skip an unchanged set (default: this
+#           repository's Pages address, from GITHUB_REPOSITORY; none locally)
 # Writes changed=true|false to $GITHUB_OUTPUT when that is set.
 set -eu
 
 source=${SOURCE:-https://axol.io/start}
-live=${LIVE:-}
+# GITHUB_REPOSITORY (owner/name) is set in every run, whatever the trigger; the
+# schedule event has no repository payload to take the name from.
+repository=${GITHUB_REPOSITORY:-}
+live=${LIVE:-${repository:+https://${repository%%/*}.github.io/${repository#*/}}}
 out=${1:?usage: sh scripts/sync.sh OUT_DIR}
 files="agent-setup.txt SHA256SUMS starter.tar.gz"
 
