@@ -1,11 +1,16 @@
 name: Sync from axol.io
 
 # Every 15 minutes, off the hour (GitHub delays schedules most at the start of
-# each hour), and by hand: gh workflow run sync.yml
+# each hour), and by hand: gh workflow run sync.yml [-f force=true]
 on:
   schedule:
     - cron: "7,22,37,52 * * * *"
   workflow_dispatch:
+    inputs:
+      force:
+        description: Deploy even when the published copy is unchanged
+        type: boolean
+        default: false
 
 permissions: {}
 
@@ -29,6 +34,8 @@ jobs:
       - id: sync
         env:
           SOURCE: https://axol.io/start
+          # Empty on the schedule, so only a dispatch can force a deploy.
+          FORCE: ${{ inputs.force }}
         run: sh scripts/sync.sh _site
       - if: steps.sync.outputs.changed == 'true'
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0

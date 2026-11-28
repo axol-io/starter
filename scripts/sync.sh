@@ -8,6 +8,7 @@
 #   SOURCE  where to copy from (default https://axol.io/start); HTTPS only
 #   LIVE    the published copy, to skip an unchanged set (default: this
 #           repository's Pages address, from GITHUB_REPOSITORY; none locally)
+#   FORCE   true to build the site even when the published copy is unchanged
 # Writes changed=true|false to $GITHUB_OUTPUT when that is set.
 set -eu
 
@@ -16,6 +17,7 @@ source=${SOURCE:-https://axol.io/start}
 # schedule event has no repository payload to take the name from.
 repository=${GITHUB_REPOSITORY:-}
 live=${LIVE:-${repository:+https://${repository%%/*}.github.io/${repository#*/}}}
+force=${FORCE:-false}
 out=${1:?usage: sh scripts/sync.sh OUT_DIR}
 files="agent-setup.txt SHA256SUMS starter.tar.gz"
 
@@ -75,7 +77,9 @@ if [ "$actual" != "$pinned" ] || [ "$actual" != "$listed" ]; then
 fi
 
 # Publish only on change: the published prompt and checksums already match.
-if [ -n "$live" ]; then
+if [ "$force" = true ]; then
+  printf 'sync: forced; publishing without comparing with the published copy\n'
+elif [ -n "$live" ]; then
   printf 'sync: comparing with the published copy at %s\n' "$live"
   published=$(mktemp -d)
   if fetch_live "$live/agent-setup.txt" "$published/agent-setup.txt" 2>/dev/null &&

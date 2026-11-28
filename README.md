@@ -32,10 +32,11 @@ Publishing never makes a commit. GitHub turns off a public repository's schedule
 ## Force a sync
 
 ```sh
-gh workflow run sync.yml --repo axol-io/starter
+gh workflow run sync.yml --repo axol-io/starter              # publishes only on change
+gh workflow run sync.yml --repo axol-io/starter -f force=true # deploys even when unchanged
 ```
 
-Or use **Actions > Sync from axol.io > Run workflow**. If GitHub has turned the schedule off, turn it back on with `gh workflow enable sync.yml --repo axol-io/starter` (and `keepalive.yml`), then run it.
+Or use **Actions > Sync from axol.io > Run workflow**, with "force" ticked to deploy even when unchanged. A forced run still checks that the three files agree, and fails without deploying if they do not. If GitHub has turned the schedule off, turn it back on with `gh workflow enable sync.yml --repo axol-io/starter` (and `keepalive.yml`), then run it.
 
 ## Local check
 
